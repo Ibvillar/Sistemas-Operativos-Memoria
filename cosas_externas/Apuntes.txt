@@ -1,0 +1,38 @@
+particion.bin contiene el SO, no creo que haya que tocarlo
+
+Los bloques tienen 512 bytes de tamaño, la particion ocupa 100 bloques, el bloque 0 no se reserva por que no hay bloque de arranque
+
+El bloque 0 de particion.bin lo ocupa el superbloque
+
+Bytemap si vale 1 esta ocupado y si vale 0 es que no,
+el bytemap tiene 100 elementos, los 4 primeros ocupados por el superbloque, los bytemaps, lista de inodos y el directorio
+
+Los inodos 0 y 1 estan reservados y el 2 corresponde al directorio
+
+Que se pide: 
+
+- leer contenido del fichero particion.bin y entrar en un bucle de procesmiento de datos
+- Mostrar un prompt con el formato ">>" 
+- info: Mostrar informacion del superbloque
+- bytemaps: contenido del bytemap y 25 primeros elmentos
+- dir: listar los ficheros excepto directorio raiz
+	+ nombre (case sensitive)
+	+ tamaño
+	+ inodo
+	+ bloques que ocupa
+- rename: cambiar nombre de fichero (comprobar existencias de nombres)
+- imprimir: lo mismo que cat
+- remove: elimina el fichero (no es necesario borrar el contenido fisico)
+	+ marcar inodo y bloques libres
+	+ poner 0 en el inodo liberado
+	+ marcar los 7 punteros con FFFFHH
+	+ poner un string vacio ne el nombre
+	+ FFFFHH en el inodo
+- copy: copiar un fichero
+	+ buscar primer inodo libre
+	+ asignarlo al fichero nuevo
+	+ copiar el tamaño
+	+ marcar inodo como ocupado
+	
+- salir: termina la sesion
+- unknow command: mensaje de error
