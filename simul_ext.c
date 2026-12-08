@@ -164,7 +164,13 @@ void Printbytemaps(EXT_BYTE_MAPS *ext_bytemaps) {
 
 int BuscaFich(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, 
               char *nombre) {
-    
+    for (int i = 0; i < MAX_FICHEROS; i++) {
+        if (strcmp(nombre, directorio[i].dir_nfich) == 0) {
+            return i;
+        }
+    }
+
+    return -1;
 }
 
 void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos) {
@@ -191,7 +197,8 @@ void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos) {
 
 int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, 
               char *nombreantiguo, char *nombrenuevo) {
-    
+    int entrada;
+
     // Comprobar que el nombre nuevo tenga una longitud valida
     if (strlen(nombrenuevo) >= LEN_NFICH) {
         printf("ERROR: El nombre del fichero es demasiado largo\n");
@@ -199,52 +206,46 @@ int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
     }
     
     // Comprobar que el nombre nuevo no exista
-    for (int i = 0; i < MAX_FICHEROS; i++) {
-        if (strcmp(nombrenuevo, directorio[i].dir_nfich) == 0) {
-            printf("ERROR: El fichero %s ya existe\n", nombrenuevo);
-            return 1;
-        }
+    if (BuscaFich(directorio, inodos, nombrenuevo) != -1) {
+        printf("ERROR: El fichero %s ya existe\n", nombrenuevo);
+        return 1;
     }
 
-    // Comprobar que el nombre antiguo existe y en ese caso renombrar el fichero
-    for (int i = 0; i < MAX_FICHEROS; i++) {
-        if (strcmp(nombreantiguo, directorio[i].dir_nfich) == 0) {
-            strncpy(directorio[i].dir_nfich, nombrenuevo, LEN_NFICH);
-            return 0;
-        }
+    // Comprobar que el nombre antiguo existe
+    entrada = BuscaFich(directorio, inodos, nombreantiguo);
+    if (entrada == -1) {
+        printf("ERROR: Fichero %s no existe\n", nombreantiguo);
+        return 1;
     }
 
-    printf("ERROR: Fichero %s no existe\n", nombreantiguo);
-    return 1;
+    // Renombrar el fichero
+    strncpy(directorio[entrada].dir_nfich, nombrenuevo, LEN_NFICH);
+    return 0;
 }
 
 int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, 
              EXT_DATOS *memdatos, char *nombre) {
+    int entrada;
     int inodo;
     int size_fichero;
 
     // Comprobar que el nombre exista
-    for (int i = 0; i < MAX_FICHEROS; i++) {
-        if (strcmp(nombre, directorio[i].dir_nfich) == 0) {
-            inodo = directorio[i].dir_inodo;
-            break;
-        };
-
-        if (i == MAX_FICHEROS - 1) {
-            printf("ERROR: Fichero %s no encontrado\n", nombre);
-            return 1;
-        }
+    entrada = BuscaFich(directorio, inodos, nombre);
+    if (entrada == -1) {
+        printf("ERROR: Fichero %s no encontrado\n", nombre);
+        return 1;
     }
 
+    inodo = directorio[entrada].dir_inodo;
     size_fichero = inodos->blq_inodos[inodo].size_fichero;
 
     for (int i = 0; i < MAX_NUMS_BLOQUE_INODO; i++) {
         if (inodos->blq_inodos[inodo].i_nbloque[i] != NULL_BLOQUE) {
             if (size_fichero > SIZE_BLOQUE) {
-                fwrite(memdatos[inodos->blq_inodos[inodo].i_nbloque[i]].dato, sizeof(unsigned char), SIZE_BLOQUE, stdout);
+                fwrite(memdatos[inodos->blq_inodos[inodo].i_nbloque[i] - PRIM_BLOQUE_DATOS].dato, sizeof(unsigned char), SIZE_BLOQUE, stdout);
                 size_fichero -= SIZE_BLOQUE;
             } else {
-                fwrite(memdatos[inodos->blq_inodos[inodo].i_nbloque[i]].dato, sizeof(unsigned char), size_fichero, stdout);
+                fwrite(memdatos[inodos->blq_inodos[inodo].i_nbloque[i] - PRIM_BLOQUE_DATOS].dato, sizeof(unsigned char), size_fichero, stdout);
                 size_fichero = 0;
             }
         }
