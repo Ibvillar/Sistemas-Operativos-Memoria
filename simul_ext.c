@@ -70,13 +70,14 @@ int main()
         // Comprobación de comando
 	    if (strcmp(orden,"dir")==0) {
             Directorio(&directorio,&ext_blq_inodos);
-            continue;
         } else if (strcmp(orden, "info") == 0) {
             LeeSuperBloque(&ext_superblock);
-            continue;
         } else if (strcmp(orden, "bytemaps") == 0) {
             Printbytemaps(&ext_bytemaps);
-            continue;
+        } else if (strcmp(orden, "rename") == 0) {
+            Renombrar(&directorio, &ext_blq_inodos, argumento1, argumento2);
+        } else if (strcmp(orden, "imprimir") == 0) {
+            Imprimir(&directorio, &ext_blq_inodos, &memdatos, argumento1);
         }
 
         // Escritura de metadatos en comandos rename, remove, copy     
@@ -190,12 +191,68 @@ void Directorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos) {
 
 int Renombrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, 
               char *nombreantiguo, char *nombrenuevo) {
+    
+    // Comprobar que el nombre nuevo tenga una longitud valida
+    if (strlen(nombrenuevo) >= LEN_NFICH) {
+        printf("ERROR: El nombre del fichero es demasiado largo\n");
+        return 1;
+    }
+    
+    // Comprobar que el nombre nuevo no exista
+    for (int i = 0; i < MAX_FICHEROS; i++) {
+        if (strcmp(nombrenuevo, directorio[i].dir_nfich) == 0) {
+            printf("ERROR: El fichero %s ya existe\n", nombrenuevo);
+            return 1;
+        }
+    }
 
+    // Comprobar que el nombre antiguo existe y en ese caso renombrar el fichero
+    for (int i = 0; i < MAX_FICHEROS; i++) {
+        if (strcmp(nombreantiguo, directorio[i].dir_nfich) == 0) {
+            strncpy(directorio[i].dir_nfich, nombrenuevo, LEN_NFICH);
+            return 0;
+        }
+    }
+
+    printf("ERROR: Fichero %s no existe\n", nombreantiguo);
+    return 1;
 }
 
 int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, 
              EXT_DATOS *memdatos, char *nombre) {
+    int inodo;
+    int size_fichero;
 
+    // Comprobar que el nombre exista
+    for (int i = 0; i < MAX_FICHEROS; i++) {
+        if (strcmp(nombre, directorio[i].dir_nfich) == 0) {
+            inodo = directorio[i].dir_inodo;
+            break;
+        };
+
+        if (i == MAX_FICHEROS - 1) {
+            printf("ERROR: Fichero %s no encontrado\n", nombre);
+            return 1;
+        }
+    }
+
+    size_fichero = inodos->blq_inodos[inodo].size_fichero;
+
+    for (int i = 0; i < MAX_NUMS_BLOQUE_INODO; i++) {
+        if (inodos->blq_inodos[inodo].i_nbloque[i] != NULL_BLOQUE) {
+            if (size_fichero > SIZE_BLOQUE) {
+                fwrite(memdatos[inodos->blq_inodos[inodo].i_nbloque[i]].dato, sizeof(unsigned char), SIZE_BLOQUE, stdout);
+                size_fichero -= SIZE_BLOQUE;
+            } else {
+                fwrite(memdatos[inodos->blq_inodos[inodo].i_nbloque[i]].dato, sizeof(unsigned char), size_fichero, stdout);
+                size_fichero = 0;
+            }
+        }
+    }
+
+    printf("\n");
+    return 0;
+    
 }
 
 int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
@@ -206,11 +263,11 @@ int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
         
 int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
            EXT_BYTE_MAPS *ext_bytemaps, EXT_SIMPLE_SUPERBLOCK *ext_superblock,
-           EXT_DATOS *memdatos, char *nombreorigen, char *nombredestino,  FILE *fich){
+           EXT_DATOS *memdatos, char *nombreorigen, char *nombredestino,  FILE *fich) {
 
 }
 
-void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, FILE *fich){
+void Grabarinodosydirectorio(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos, FILE *fich) {
 
 }
 
