@@ -259,7 +259,38 @@ int Imprimir(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
 int Borrar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
            EXT_BYTE_MAPS *ext_bytemaps, EXT_SIMPLE_SUPERBLOCK *ext_superblock,
            char *nombre,  FILE *fich) {
+    int entrada;
+    int inodo;
 
+    // Comprobar que el fichero existe
+    entrada = BuscaFich(directorio, inodos, nombre);
+
+    if (entrada == -1) {
+        printf("ERROR: Fichero %s no encontrado\n", nombre);
+        return 1;
+    }
+
+    inodo = directorio[entrada].dir_inodo;
+
+    // Liberar lo relacionado con los bloques
+    for (int i = 0; i < MAX_BLOQUES_DATOS; i++) {
+        if (inodos->blq_inodos[inodo].i_nbloque[i] != NULL_BLOQUE) {
+            ext_bytemaps->bmap_bloques[inodos->blq_inodos[inodo].i_nbloque[i]] = 0;
+            ext_superblock->s_free_blocks_count++;
+            inodos->blq_inodos[inodo].i_nbloque[i] = NULL_BLOQUE;
+        }
+    }
+
+    // Liberar lo relacionado con los inodos
+    inodos->blq_inodos[inodo].size_fichero = 0;
+    ext_bytemaps->bmap_inodos[inodo] = 0;
+    ext_superblock->s_free_inodes_count++;
+
+    // Liberar lo relacionado con el directorio
+    memset(directorio[entrada].dir_nfich, 0, LEN_NFICH);
+    directorio[entrada].dir_inodo = NULL_INODO;
+
+    return 0;
 }
         
 int Copiar(EXT_ENTRADA_DIR *directorio, EXT_BLQ_INODOS *inodos,
