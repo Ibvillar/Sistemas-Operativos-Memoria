@@ -1,3 +1,12 @@
+/*
+* En cabeceras he observado que deberia de hacer falta una estructura de bloque de directorias tal
+* como existe para inodos en la que se rellene el bloque con entradas vacias ya que ahora mismo es como 
+* si el bloque de directorios tuviera el tamaño del solamente lo que ocupa y no los 512 bytes que ocupa cada bloque
+* Por lo que me parece funciona gracias a que al crear el array donde se guarda el bloque de directorios el array 
+* que se crea tiene el tamaño fijo de 512 bytes que viene de la variable SIZE_BLOQUE y gracias a eso es como si 
+* el bloque se rellenase al completo.
+*/
+
 #include<stdio.h>
 #include<string.h>
 #include<ctype.h>
